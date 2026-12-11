@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AddToCartButton } from "@/components/add-to-cart";
 import { QuickView } from "@/components/quick-view";
-import { SaleBadge, SalePrice } from "@/components/sale-price";
+import { SalePrice } from "@/components/sale-price";
 import { SaveButton } from "@/components/save-button";
 import { displayTitle, formatSize } from "@/lib/catalog-model";
 import { hasShelfPrice } from "@/lib/pricing";
@@ -79,7 +79,6 @@ export function ProductCard({ product }: { product: PublicProduct }) {
           ) : null}
         </Link>
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {!product.isReference ? <SaleBadge list={product.price} /> : null}
           {product.featured && product.inStock ? (
             <span className="rounded-full bg-paper/95 px-2.5 py-1 text-[0.65rem] uppercase tracking-[0.16em]">Destacado</span>
           ) : null}
