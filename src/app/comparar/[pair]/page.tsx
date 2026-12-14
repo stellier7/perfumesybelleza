@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -13,7 +12,7 @@ import { getComparisonBySlug, getComparisonPairs } from "@/lib/catalog";
 import { displayTitle, formatSize } from "@/lib/catalog-model";
 import { fold } from "@/lib/text";
 import { hasShelfPrice } from "@/lib/pricing";
-import { isSaleActive, offerPrice, SALE } from "@/lib/sale";
+import { offerPrice } from "@/lib/sale";
 import { prerenderComparisonParams } from "@/lib/prerender-paths";
 import { faqJsonLd } from "@/lib/seo";
 import type { PublicProduct } from "@/types/catalog";
@@ -48,8 +47,6 @@ export default function ComparisonPage({ params }: PairParams) {
 }
 
 async function Comparison({ params }: PairParams) {
-  await io();
-  const now = new Date();
   const comparison = getComparisonBySlug((await params).pair);
   if (!comparison) notFound();
   const { original, alternative } = comparison;
@@ -77,7 +74,7 @@ async function Comparison({ params }: PairParams) {
   return (
     <Shell className="py-8 md:py-12">
       <JsonLd data={faqJsonLd(faqs)} />
-      {!alternative.isReference ? <JsonLd data={productOffer(alternative, now)} /> : null}
+      {!alternative.isReference ? <JsonLd data={productOffer(alternative)} /> : null}
       <nav className="text-sm text-muted">
         <Link href="/comparaciones">Comparaciones</Link>
         <span> / </span>
@@ -93,8 +90,8 @@ async function Comparison({ params }: PairParams) {
         Aquí ves precio, tamaño y para qué momento rinde mejor cada uno.
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <Side product={original} role="Referencia" now={now} />
-        <Side product={alternative} role="Alternativa" now={now} />
+        <Side product={original} role="Referencia" />
+        <Side product={alternative} role="Alternativa" />
       </div>
       <section className="mt-10 rounded-3xl bg-paper p-6 shadow-soft">
         <h2 className="font-serif text-3xl">Para quién es cada uno</h2>
@@ -121,8 +118,8 @@ async function Comparison({ params }: PairParams) {
   );
 }
 
-function Side({ product, role, now }: { product: PublicProduct; role: string; now: Date }) {
-  const pay = offerPrice(product.price, now);
+function Side({ product, role }: { product: PublicProduct; role: string }) {
+  const pay = offerPrice(product.price);
   return (
     <article className="rounded-3xl border border-line bg-paper p-5 shadow-soft">
       <p className="text-xs uppercase tracking-[0.16em] text-gold">{role}</p>
@@ -175,9 +172,8 @@ function Side({ product, role, now }: { product: PublicProduct; role: string; no
   );
 }
 
-function productOffer(product: PublicProduct, now: Date) {
-  const pay = offerPrice(product.price, now);
-  const onSale = isSaleActive(now) && hasShelfPrice(product.price) && pay !== product.price;
+function productOffer(product: PublicProduct) {
+  const pay = offerPrice(product.price);
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -189,7 +185,6 @@ function productOffer(product: PublicProduct, now: Date) {
       "@type": "Offer",
       priceCurrency: "HNL",
       price: pay,
-      ...(onSale ? { priceValidUntil: SALE.endsAt } : {}),
       availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: `${store.url}/producto/${product.slug}`,
     },
